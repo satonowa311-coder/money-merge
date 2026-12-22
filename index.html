@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>マネー・マージ | MONEY MERGE FEVER</title>
+  <style>
+    :root {
+      --bg-stage: radial-gradient(circle at 50% 20%, #1e293b 0%, #090d16 100%);
+      --frame-glow: #38bdf8;
+      --gold: #facc15;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Segoe UI", sans-serif;
+      background: var(--bg-stage);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      transition: background 0.5s ease;
+      touch-action: none;
+    }
+
+    body.stage-blue { background: radial-gradient(circle at 50% 25%, #0c4a6e 0%, #050b18 100%); --frame-glow: #38bdf8; }
+    body.stage-green { background: radial-gradient(circle at 50% 25%, #065f46 0%, #04120c 100%); --frame-glow: #34d399; }
+    body.stage-red { background: radial-gradient(circle at 50% 25%, #7f1d1d 0%, #180505 100%); --frame-glow: #f87171; }
+    body.stage-gold { background: radial-gradient(circle at 50% 25%, #854d0e 0%, #1a1103 100%); --frame-glow: #facc15; }
+    body.stage-rainbow {
+      background: linear-gradient(125deg, #ff0080, #ff8c00, #ffd700, #00e676, #00b0ff, #d500f9);
+      background-size: 400% 400%;
+      animation: rainbowBg 3s ease infinite;
+      --frame-glow: #ffffff;
+    }
+
+    @keyframes rainbowBg {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .top-hud {
+      width: 100%;
+      max-width: 440px;
+      padding: 8px 10px 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      z-index: 10;
+    }
+
+    .asset-box {
+      flex: 1;
+      background: rgba(15, 23, 42, 0.85);
+      border: 2px solid var(--frame-glow);
+      border-radius: 10px;
+      padding: 4px 10px;
+      box-shadow: 0 0 12px var(--frame-glow);
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+
+    .asset-label {
+      font-size: 0.62rem;
+      color: #cbd5e1;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .asset-val {
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 8px rgba(250, 204, 21, 0.6);
+      line-height: 1.15;
+    }
+
+    .next-box {
+      background: rgba(15, 23, 42, 0.85);
+      border: 2px solid var(--frame-glow);
+      border-radius: 10px;
+      padding: 4px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 58px;
+    }
+
+    .next-box span {
+      font-size: 0.58rem;
+      color: #cbd5e1;
+      font-weight: 800;
+    }
+
+    .next-preview {
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 900;
+      border-radius: 50%;
+      margin-top: 2px;
+    }
+
+    .icon-btn {
+      background: rgba(15, 23, 42, 0.85);
+      border: 2px solid #475569;
+      color: #fff;
+      border-radius: 10px;
+      width: 40px;
+      height: 44px;
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .game-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 420px;
+      flex: 1;
+      min-height: 0;
+      margin: 4px auto;
+      padding: 0 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    canvas#gameCanvas {
+      width: 100%;
+      height: 100%;
+      max-height: 580px;
+      border-radius: 14px;
+      border: 3px solid var(--frame-glow);
+      box-shadow: 0 0 22px var(--frame-glow), inset 0 0 20px rgba(0, 0, 0, 0.5);
+      background: rgba(10, 14, 24, 0.82);
+      display: block;
+      transition: border-color 0.25s, box-shadow 0.25s;
+    }
+
+    .cutin-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      z-index: 20;
+    }
+
+    .cutin-text {
+      font-size: 2.3rem;
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: #fff;
+      text-shadow: 0 0 12px #ff0080, 0 0 28px #facc15, 3px 3px 0 #000;
+      transform: scale(0) rotate(-6deg);
+      opacity: 0;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .cutin-text.show {
+      animation: cutinPop 0.9s cubic-bezier(0.17, 0.89, 0.32, 1.49) forwards;
+    }
+
+    @keyframes cutinPop {
+      0% { transform: scale(0.2) rotate(-12deg); opacity: 0; }
+      20% { transform: scale(1.18) rotate(-3deg); opacity: 1; }
+      75% { transform: scale(1.0) rotate(-2deg); opacity: 1; }
+      100% { transform: scale(1.4) rotate(0deg); opacity: 0; }
+    }
+
+    .guide-bar {
+      width: 100%;
+      max-width: 440px;
+      padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
+      background: rgba(9, 13, 22, 0.9);
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      overflow-x: auto;
+      font-size: 0.65rem;
+      color: #cbd5e1;
+      z-index: 10;
+    }
+
+    .guide-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      white-space: nowrap;
+      font-weight: 700;
+    }
+
+    .guide-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      display: inline-block;
+      border: 1px solid rgba(255,255,255,0.5);
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+
+    .modal.active { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 340px;
+      background: #131a29;
+      border: 3px solid var(--gold);
+      border-radius: 16px;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 0 32px rgba(250, 204, 21, 0.45);
+    }
+
+    .modal-title {
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: var(--gold);
+      margin-bottom: 10px;
+    }
+
+    .modal-score {
+      font-size: 1.6rem;
+      font-weight: 900;
+      color: #fff;
+      margin: 6px 0;
+    }
+
+    .modal-best {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      margin-bottom: 16px;
+    }
+
+    .retry-btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #facc15, #f97316, #ef4444);
+      color: #111;
+      font-size: 1.05rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="stage-blue">
+
+  <div class="top-hud">
+    <div class="asset-box">
+      <div class="asset-label">
+        <span>総資産</span>
+        <span id="bestLabel">BEST: ¥0</span>
+      </div>
+      <div class="asset-val" id="scoreVal">¥0</div>
+    </div>
+
+    <div class="next-box">
+      <span>NEXT</span>
+      <div class="next-preview" id="nextPreview">1</div>
+    </div>
+
+    <button class="icon-btn" id="soundBtn" title="音ON/OFF">🔊</button>
+    <button class="icon-btn" id="restartBtn" title="やり直し">↻</button>
+  </div>
+
+  <div class="game-wrap">
+    <canvas id="gameCanvas" width="380" height="540"></canvas>
+    <div class="cutin-layer">
+      <div id="cutinText" class="cutin-text">激アツ!!</div>
+    </div>
+  </div>
+
+  <div class="guide-bar" id="guideBar"></div>
+
+  <div class="modal" id="gameOverModal">
+    <div class="modal-card">
+      <div class="modal-title">破産（GAME OVER）</div>
+      <div style="font-size:0.78rem;color:#cbd5e1;">最終総資産</div>
+      <div class="modal-score" id="finalScore">¥0</div>
+      <div class="modal-best" id="finalBest">BEST: ¥0</div>
+      <button class="retry-btn" id="modalRetryBtn">もう一回稼ぐ！</button>
+    </div>
+  </div>
+
+  <script>
+    const ITEMS = [
+      { level: 0, label: '¥1', name: '1円', r: 16, val: 100, color: '#cbd5e1', rim: '#94a3b8', text: '#1e293b', shape: 'coin' },
+      { level: 1, label: '¥10', name: '10円', r: 21, val: 300, color: '#b45309', rim: '#78350f', text: '#fef3c7', shape: 'coin' },
+      { level: 2, label: '¥100', name: '100円', r: 26, val: 1000, color: '#e2e8f0', rim: '#64748b', text: '#0f172a', shape: 'coin' },
+      { level: 3, label: '¥500', name: '500円', r: 32, val: 5000, color: '#fde047', rim: '#ca8a04', text: '#422006', shape: 'coin' },
+      { level: 4, label: '千円', name: '千円札', r: 38, val: 15000, color: '#38bdf8', rim: '#0369a1', text: '#f0f9ff', shape: 'bill' },
+      { level: 5, label: '5千', name: '5千円札', r: 44, val: 50000, color: '#c084fc', rim: '#6b21a8', text: '#faf5ff', shape: 'bill' },
+      { level: 6, label: '1万', name: '1万円札', r: 51, val: 150000, color: '#fbbf24', rim: '#b45309', text: '#451a03', shape: 'bill' },
+      { level: 7, label: '札束', name: '100万束', r: 58, val: 1000000, color: '#4ade80', rim: '#15803d', text: '#052e16', shape: 'stack' },
+      { level: 8, label: '金塊', name: '金塊', r: 66, val: 5000000, color: '#facc15', rim: '#a16207', text: '#451a03', shape: 'gold' },
+      { level: 9, label: '💎', name: 'ダイヤ', r: 74, val: 50000000, color: '#67e8f9', rim: '#ec4899', text: '#fff', shape: 'diamond' }
+    ];
+
+    const guideBar = document.getElementById('guideBar');
+    ITEMS.forEach((it, idx) => {
+      const span = document.createElement('span');
+      span.className = 'guide-item';
+      span.innerHTML = `<span class="guide-dot" style="background:${it.color}"></span>${it.label}${idx < ITEMS.length - 1 ? '›' : ''}`;
+      guideBar.appendChild(span);
+    });
+
+    let audioCtx = null;
+    let soundOn = true;
+
+    function initAudio() {
+      if (!soundOn) return;
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playTone(freq, dur, type = 'sine', vol = 0.12, slideTo = null) {
+      if (!soundOn || !audioCtx) return;
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + dur);
+      g.gain.setValueAtTime(vol, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      o.connect(g);
+      g.connect(audioCtx.destination);
+      o.start();
+      o.stop(audioCtx.currentTime + dur + 0.02);
+    }
+
+    function playMergeSound(level, combo) {
+      if (!soundOn || !audioCtx) return;
+      if (level >= 6 || combo >= 3) {
+        playTone(880, 0.08, 'triangle', 0.14, 1760);
+        setTimeout(() => playTone(1320, 0.12, 'triangle', 0.14, 2200), 70);
+        setTimeout(() => playTone(1760, 0.25, 'sine', 0.12), 140);
+      } else {
+        playTone(520 + level * 90, 0.09, 'sine', 0.12, 980 + level * 120);
+        setTimeout(() => playTone(1040 + level * 110, 0.12, 'triangle', 0.09), 50);
+      }
+    }
+
+    document.getElementById('soundBtn').onclick = (e) => {
+      soundOn = !soundOn;
+      e.target.textContent = soundOn ? '🔊' : '🔇';
+      if (soundOn) initAudio();
+    };
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width;
+    const H = canvas.height;
+    const DANGER_Y = 92;
+
+    let balls = [];
+    let particles = [];
+    let nextId = 1;
+    let score = 0;
+    let bestScore = parseInt(localStorage.getItem('money_merge_best') || '0', 10);
+    let currentLevel = 0;
+    let nextLevel = 1;
+    let dropX = W / 2;
+    let canDrop = true;
+    let dropCooldown = 0;
+    let combo = 0;
+    let comboTimer = 0;
+    let shake = 0;
+    let feverTimer = 0;
+    let dangerTimer = 0;
+    let gameOver = false;
+    let sunburstAngle = 0;
+
+    function formatYen(n) {
+      return '¥' + Math.floor(n).toLocaleString('ja-JP');
+    }
+
+    function updateHUD() {
+      document.getElementById('scoreVal').textContent = formatYen(score);
+      document.getElementById('bestLabel').textContent = 'BEST: ' + formatYen(bestScore);
+      const np = document.getElementById('nextPreview');
+      const nit = ITEMS[nextLevel];
+      np.textContent = nit.label;
+      np.style.background = nit.color;
+      np.style.color = nit.text;
+      np.style.border = `2px solid ${nit.rim}`;
+
+      const b = document.body;
+      b.classList.remove('stage-blue', 'stage-green', 'stage-red', 'stage-gold', 'stage-rainbow');
+      if (feverTimer > 0 || score >= 10000000) b.classList.add('stage-rainbow');
+      else if (score >= 1000000) b.classList.add('stage-gold');
+      else if (score >= 100000) b.classList.add('stage-red');
+      else if (score >= 15000) b.classList.add('stage-green');
+      else b.classList.add('stage-blue');
+    }
+
+    function triggerCutin(text) {
+      const el = document.getElementById('cutinText');
+      el.textContent = text;
+      el.classList.remove('show');
+      void el.offsetWidth;
+      el.classList.add('show');
+    }
+
+    function spawnParticles(x, y, color, count, isMega = false) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = (isMega ? 4 : 2) + Math.random() * (isMega ? 7 : 4);
+        particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - (isMega ? 2 : 0),
+          life: 1,
+          size: isMega ? 6 + Math.random() * 6 : 3 + Math.random() * 4,
+          color: isMega ? ['#facc15', '#ff0080', '#00e676', '#38bdf8', '#fff'][i % 5] : color
+        });
+      }
+    }
+
+    function pickRandomDropLevel() {
+      const r = Math.random();
+      if (r < 0.38) return 0;
+      if (r < 0.70) return 1;
+      if (r < 0.90) return 2;
+      return 3;
+    }
+
+    function dropBall() {
+      if (gameOver || !canDrop) return;
+      initAudio();
+      const it = ITEMS[currentLevel];
+      const clampedX = Math.max(it.r + 4, Math.min(W - it.r - 4, dropX));
+      balls.push({
+        id: nextId++,
+        level: currentLevel,
+        x: clampedX,
+        y: 44,
+        vx: (Math.random() - 0.5) * 0.4,
+        vy: 1.5,
+        r: it.r,
+        age: 0,
+        merged: false
+      });
+      playTone(300, 0.05, 'triangle', 0.06, 180);
+      currentLevel = nextLevel;
+      nextLevel = pickRandomDropLevel();
+      canDrop = false;
+      dropCooldown = 0.42;
+      updateHUD();
+    }
+
+    function resetGame() {
+      balls = [];
+      particles = [];
+      score = 0;
+      combo = 0;
+      comboTimer = 0;
+      feverTimer = 0;
+      dangerTimer = 0;
+      gameOver = false;
+      canDrop = true;
+      dropCooldown = 0;
+      currentLevel = 0;
+      nextLevel = 1;
+      document.getElementById('gameOverModal').classList.remove('active');
+      updateHUD();
+    }
+
+    function updateDropX(clientX) {
+      const rect = canvas.getBoundingClientRect();
+      const ratio = W / rect.width;
+      const x = (clientX - rect.left) * ratio;
+      const r = ITEMS[currentLevel].r;
+      dropX = Math.max(r + 4, Math.min(W - r - 4, x));
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      initAudio();
+      updateDropX(e.clientX);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (e.buttons || e.pointerType === 'touch' || e.pointerType === 'mouse') {
+        updateDropX(e.clientX);
+      }
+    });
+    canvas.addEventListener('pointerup', (e) => {
+      e.preventDefault();
+      updateDropX(e.clientX);
+      dropBall();
+    });
+
+    document.getElementById('restartBtn').onclick = resetGame;
+    document.getElementById('modalRetryBtn').onclick = resetGame;
+
+    let lastTs = performance.now();
+    function step(dt) {
+      if (gameOver) return;
+
+      sunburstAngle += dt * (feverTimer > 0 ? 2.4 : 0.4);
+      if (shake > 0) shake *= 0.88;
+      if (feverTimer > 0) feverTimer = Math.max(0, feverTimer - dt);
+      if (comboTimer > 0) {
+        comboTimer -= dt;
+        if (comboTimer <= 0) combo = 0;
+      }
+
+      if (!canDrop) {
+        dropCooldown -= dt;
+        if (dropCooldown <= 0) canDrop = true;
+      }
+
+      const subSteps = 3;
+      const g = 980;
+      for (let s = 0; s < subSteps; s++) {
+        const sdt = dt / subSteps;
+
+        for (let b of balls) {
+          b.age += sdt;
+          b.vy += g * sdt;
+          b.x += b.vx;
+          b.y += b.vy * sdt;
+
+          if (b.x - b.r < 0) { b.x = b.r; b.vx = Math.abs(b.vx) * 0.45; }
+          if (b.x + b.r > W) { b.x = W - b.r; b.vx = -Math.abs(b.vx) * 0.45; }
+          if (b.y + b.r > H) {
+            b.y = H - b.r;
+            b.vy = -b.vy * 0.22;
+            b.vx *= 0.9;
+          }
+        }
+
+        for (let i = 0; i < balls.length; i++) {
+          for (let j = i + 1; j < balls.length; j++) {
+            const a = balls[i];
+            const b = balls[j];
+            if (a.merged || b.merged) continue;
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const dist = Math.hypot(dx, dy);
+            const minDist = a.r + b.r;
+
+            if (dist < minDist && dist > 0.0001) {
+              if (a.level === b.level) {
+                a.merged = true;
+                b.merged = true;
+                const mx = (a.x + b.x) / 2;
+                const my = (a.y + b.y) / 2;
+                combo++;
+                comboTimer = 1.6;
+
+                if (a.level === ITEMS.length - 1) {
+                  score += 500000000;
+                  feverTimer = 4.0;
+                  shake = 14;
+                  spawnParticles(mx, my, '#fff', 55, true);
+                  triggerCutin('超激アツ!! +¥5億!!');
+                  playMergeSound(9, 5);
+                } else {
+                  const nextLv = a.level + 1;
+                  const nit = ITEMS[nextLv];
+                  balls.push({
+                    id: nextId++,
+                    level: nextLv,
+                    x: mx, y: my,
+                    vx: 0, vy: -20,
+                    r: nit.r,
+                    age: 0.5,
+                    merged: false
+                  });
+                  score += nit.val * (combo >= 3 ? 2 : 1);
+                  const isBig = nextLv >= 6 || combo >= 3;
+                  spawnParticles(mx, my, nit.color, isBig ? 34 : 14, isBig);
+                  playMergeSound(nextLv, combo);
+                  if (nextLv === 9) {
+                    feverTimer = 3.5; shake = 12; triggerCutin('💎 ダイヤ降臨!!');
+                  } else if (nextLv === 8) {
+                    feverTimer = 2.5; shake = 9; triggerCutin('金塊FEVER!!');
+                  } else if (combo >= 3) {
+                    feverTimer = 2.0; shake = 7; triggerCutin(`${combo}コンボ!! 激アツ!!`);
+                  } else if (nextLv === 6) {
+                    shake = 6; triggerCutin('1万円GET!!');
+                  }
+                }
+                if (score > bestScore) {
+                  bestScore = score;
+                  localStorage.setItem('money_merge_best', String(bestScore));
+                }
+                updateHUD();
+              } else {
+                const nx = dx / dist;
+                const ny = dy / dist;
+                const overlap = (minDist - dist) * 0.5;
+                a.x -= nx * overlap;
+                a.y -= ny * overlap;
+                b.x += nx * overlap;
+                b.y += ny * overlap;
+
+                const dvx = b.vx - a.vx;
+                const dvy = b.vy - a.vy;
+                const velAlongNormal = dvx * nx + dvy * ny;
+                if (velAlongNormal < 0) {
+                  const imp = -velAlongNormal * 0.35;
+                  a.vx -= imp * nx * 0.15;
+                  b.vx += imp * nx * 0.15;
+                  a.vy -= imp * ny * 12;
+                  b.vy += imp * ny * 12;
+                }
+              }
+            }
+          }
+        }
+        balls = balls.filter(b => !b.merged);
+      }
+
+      particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.18;
+        p.life -= dt * 1.4;
+      });
+      particles = particles.filter(p => p.life > 0);
+
+      const over = balls.some(b => b.age > 1.2 && (b.y - b.r) < DANGER_Y);
+      if (over) {
+        dangerTimer += dt;
+        if (dangerTimer > 1.8) {
+          gameOver = true;
+          document.getElementById('finalScore').textContent = formatYen(score);
+          document.getElementById('finalBest').textContent = 'BEST: ' + formatYen(bestScore);
+          document.getElementById('gameOverModal').classList.add('active');
+        }
+      } else {
+        dangerTimer = Math.max(0, dangerTimer - dt * 2);
+      }
+    }
+
+    function drawItem(x, y, level, alpha = 1) {
+      const it = ITEMS[level];
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(x, y);
+
+      ctx.fillStyle = it.color;
+      ctx.strokeStyle = it.rim;
+      ctx.lineWidth = Math.max(2, it.r * 0.12);
+      ctx.beginPath();
+      ctx.arc(0, 0, it.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      ctx.beginPath();
+      ctx.ellipse(-it.r * 0.28, -it.r * 0.3, it.r * 0.28, it.r * 0.16, -0.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = it.text;
+      ctx.font = `900 ${Math.max(10, Math.floor(it.r * 0.56))}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(it.label, 0, 1);
+
+      ctx.restore();
+    }
+
+    function draw() {
+      ctx.save();
+      if (shake > 0.3) {
+        ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+      }
+
+      ctx.clearRect(0, 0, W, H);
+
+      if (feverTimer > 0 || score >= 100000) {
+        ctx.save();
+        ctx.translate(W / 2, H / 2);
+        ctx.rotate(sunburstAngle);
+        const rays = 16;
+        for (let i = 0; i < rays; i++) {
+          ctx.rotate((Math.PI * 2) / rays);
+          ctx.fillStyle = feverTimer > 0
+            ? `hsla(${(i * 36 + sunburstAngle * 120) % 360}, 95%, 60%, 0.18)`
+            : 'rgba(250, 204, 21, 0.08)';
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(-22, -450);
+          ctx.lineTo(22, -450);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.strokeStyle = dangerTimer > 0.2 ? '#ff1744' : 'rgba(248, 113, 113, 0.55)';
+      ctx.lineWidth = dangerTimer > 0.2 ? 3 : 2;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.moveTo(0, DANGER_Y);
+      ctx.lineTo(W, DANGER_Y);
+      ctx.stroke();
+      ctx.restore();
+
+      if (canDrop && !gameOver) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(dropX, 44);
+        ctx.lineTo(dropX, H);
+        ctx.stroke();
+        drawItem(dropX, 44, currentLevel, 0.85);
+      }
+
+      balls.forEach(b => drawItem(b.x, b.y, b.level));
+
+      particles.forEach(p => {
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+      });
+      ctx.globalAlpha = 1;
+
+      ctx.restore();
+    }
+
+    function loop(ts) {
+      const dt = Math.min(0.04, (ts - lastTs) / 1000);
+      lastTs = ts;
+      step(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    updateHUD();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
